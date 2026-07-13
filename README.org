@@ -2352,6 +2352,10 @@ Add [[https://github.com/felipeochoa/rjsx-mode][rjsx-mode]] to handle jsx files
         web-mode-prettify-symbols-alist nil
         web-mode-style-padding 0)
 
+  ;; Don't auto-close tags when pressing an undefined key.
+  (advice-add 'web-mode--command-is-self-insert-p :around
+              (lambda (orig &rest _) (and this-command (funcall orig))))
+
   (add-hook 'web-mode-hook #'aggressive-indent-mode)
   ;; Don't let web-mode align JS methods call
   (setq web-mode-indentation-params (remove '("lineup-calls" . t) web-mode-indentation-params))

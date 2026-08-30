@@ -1585,21 +1585,19 @@ Counsel adds a lot of extra functionality & integraion to ivy-mode
   :bind-keymap (("C-c p" . projectile-command-map)
                 ("C-c C-p" . projectile-command-map))
   :init
-  (setq projectile-known-projects-file (concat my/history-dir "projectile-bookmarks.eld"))
+  (setq projectile-known-projects-file (concat my/history-dir "projectile-bookmarks.eld")
+        projectile-frecency-file (concat my/history-dir "projectile-frecency.eld"))
   :config
-  (projectile-global-mode)
+  (projectile-mode)
 
-  (setq projectile-enable-caching t
-        projectile-indexing-method 'hybrid
-        projectile-cache-file (concat my/history-dir "projectile.cache")
-        projectile-completion-system 'ivy
+  (setq projectile-completion-system 'ivy
         projectile-file-exists-remote-cache-expire nil
         )
   (setq projectile-ignored-project-function
         (lambda (project)
           (--any? (s-starts-with? (expand-file-name it) project)
                   '("~/.zprezto/modules/"
-                    "/usr/loca/"
+                    "/usr/local/"
                     "~/.rbenv/"))))
 
   (push "vendor" projectile-globally-ignored-directories)
@@ -1611,9 +1609,7 @@ Counsel adds a lot of extra functionality & integraion to ivy-mode
         (lambda (path)
           (let ((parent (f-filename (f-parent path)))
                 (project-name (f-filename path)))
-            (f-join parent project-name))))
-
-  (projectile-load-known-projects))
+            (f-join parent project-name)))))
 #+END_SRC
 
 Add even more integration between Projectile and Ivy

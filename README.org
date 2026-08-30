@@ -1661,14 +1661,21 @@ Override =counsel-rg= and =counsel-projectile-rg= with my preference
 Called with one prefix arugment it searches for files with the same extension as the current buffer
 Otherwise it passes its argument to `counsel-projectile-rg'"
   (interactive "P")
-  (cond ((equal arg '(16))
-         (let ((current-prefix-arg '(4)))
-           (counsel-projectile-rg)))
-        ((equal arg '(4))
-         ()
-         (counsel-projectile-rg (get-ripgrep-type)))
-        (t
-         (counsel-projectile-rg arg))))
+  ;; counsel-projectile-rg still calls projectile-ignored-{files,directories}-rel,
+  ;; which projectile 3.x removed; rebind them for the duration of the call.
+  (cl-letf (((symbol-function 'projectile-ignored-files-rel)
+             (lambda () projectile-globally-ignored-files))
+            ((symbol-function 'projectile-ignored-directories-rel)
+             (lambda () (mapcar #'file-name-as-directory
+                                (projectile-globally-ignored-directory-names)))))
+    (cond ((equal arg '(16))
+           (let ((current-prefix-arg '(4)))
+             (counsel-projectile-rg)))
+          ((equal arg '(4))
+           ()
+           (counsel-projectile-rg (get-ripgrep-type)))
+          (t
+           (counsel-projectile-rg arg)))))
 
 (bind-keys ("C-c s" . my/counsel-rg)
            ("C-c C-s" . my/counsel-rg)

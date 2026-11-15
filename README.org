@@ -2017,7 +2017,17 @@ Allows you edit region in a separate buffer
 ** Claude Code IDE
 
 #+begin_src emacs-lisp
-(use-package ghostel)
+(use-package ghostel
+  :config
+  ;; C-x is in `ghostel-keymap-exceptions', so C-x C-e would otherwise hit
+  ;; Emacs' `eval-last-sexp'.  Forward it to the terminal instead (Claude
+  ;; Code's external editor, zsh/bash edit-command-line).
+  (defun my/ghostel-send-C-x-C-e ()
+    "Send C-x C-e to the terminal."
+    (interactive)
+    (ghostel-send-key "x" "ctrl")
+    (ghostel-send-key "e" "ctrl"))
+  (keymap-set ghostel-semi-char-mode-map "C-x C-e" #'my/ghostel-send-C-x-C-e))
 
 (use-package claude-code-ide
   :vc (:url "https://github.com/manzaltu/claude-code-ide.el" :rev :newest)

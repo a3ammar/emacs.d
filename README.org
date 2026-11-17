@@ -458,6 +458,26 @@ Add a one pixel padding to the edges of Emacs window.
   :config
   (setq zenburn-override-colors-alist
         '(("zenburn-green-2" . "#6d926d")))
+  ;; Zenburn only themes the 8 normal `ansi-color-*' faces; the bright
+  ;; ones keep Emacs' defaults (e.g. bright blue = "blue1"), which is
+  ;; unreadable on zenburn's background.  Terminals (ghostel, eat, ...)
+  ;; derive their palette from these, so Claude Code's links rendered
+  ;; dark blue.
+  (zenburn-with-color-variables
+    (custom-theme-set-faces
+     'zenburn
+     `(ansi-color-bright-black ((t (:foreground ,zenburn-bg+3 :background ,zenburn-bg+3))))
+     `(ansi-color-bright-red ((t (:foreground ,zenburn-red+1 :background ,zenburn-red+1))))
+     `(ansi-color-bright-green ((t (:foreground ,zenburn-green+2 :background ,zenburn-green+2))))
+     `(ansi-color-bright-yellow ((t (:foreground ,zenburn-yellow :background ,zenburn-yellow))))
+     `(ansi-color-bright-blue ((t (:foreground ,zenburn-blue+1 :background ,zenburn-blue+1))))
+     `(ansi-color-bright-magenta ((t (:foreground ,zenburn-magenta :background ,zenburn-magenta))))
+     `(ansi-color-bright-cyan ((t (:foreground ,zenburn-cyan :background ,zenburn-cyan))))
+     `(ansi-color-bright-white ((t (:foreground ,zenburn-fg+1 :background ,zenburn-fg+1))))))
+  ;; Specs added to a non-user theme only take effect when it's
+  ;; (re)enabled.  This resets every zenburn face, so it must run
+  ;; before the `set-face-attribute' tweaks below.
+  (enable-theme 'zenburn)
   (set-face-attribute 'region nil
                       :background "#5c5c5c"
                       :extend 't)

@@ -76,21 +76,9 @@ This whole configuration depends on [[https://github.com/magnars/dash.el][dash.e
 Avoid breaking packages by pinning those dependencies to their stable version.
 
 #+BEGIN_SRC emacs-lisp
-(-each '((diminish . "melpa-stable")
-         (epl . "melpa-stable")
-         (f . "melpa-stable")
-         (hydra . "melpa-stable")
-         (logito . "melpa-stable")
-         (makey . "melpa-stable")
-         (names . "melpa-stable")
-         (packed . "melpa-stable")
-         (pcache . "melpa-stable")
-         (pkg-info . "melpa-stable")
-         (popup . "melpa-stable")
-         (rich-minority . "melpa-stable")
-         (s . "melpa-stable")
-         (use-package . "melpa-stable")
-         (with-editor . "melpa-stable"))
+(-each '((f . "melpa-stable")
+         (flycheck . "melpa-stable")
+         (projectile . "melpa-stable"))
   (lambda (package)
     (add-to-list 'package-pinned-packages package)))
 #+END_SRC
@@ -258,10 +246,8 @@ This saves our position in files other things between Emacs sessions.
       savehist-file (concat my/history-dir "savehist")
       save-place-file (concat my/history-dir "saveplace")
       savehist-additional-variables '(kill-ring
-                                      global-mark-ring
                                       search-ring
-                                      regex-search-ring
-                                      extended-command-history)
+                                      regexp-search-ring)
       transient-history-file (concat my/history-dir "transient"))
 
 (savehist-mode)
@@ -502,16 +488,7 @@ it to change all the delimiters colors to one.
             web-mode-hook)
     (add-hook it #'rainbow-delimiters-mode))
 
-  (--each '(rainbow-delimiters-depth-1-face
-            rainbow-delimiters-depth-2-face
-            rainbow-delimiters-depth-3-face
-            rainbow-delimiters-depth-4-face
-            rainbow-delimiters-depth-5-face
-            rainbow-delimiters-depth-6-face
-            rainbow-delimiters-depth-7-face
-            rainbow-delimiters-depth-8-face
-            rainbow-delimiters-depth-9-face)
-    (set-face-attribute it nil :foreground "#FC5353" :extend 't))
+  (set-face-attribute 'rainbow-delimiters-depth-1-face nil :foreground "#FC5353" :extend 't)
 
   (set-face-attribute 'rainbow-delimiters-unmatched-face nil
                       :foreground "#dfaf8f"
@@ -534,10 +511,6 @@ Automatically transform symbols like lambda into the greek letter =λ=
           js2-mode-hook)
   (add-hook it
             (lambda () (setq-local prettify-symbols-alist nil))))
-
-(--each '(python-mode-hook)
-  (add-hook it
-            (lambda () (setq-local prettify-symbols-alist '(("lambda" . ?λ))))))
 
 (add-hook 'org-mode-hook
           (lambda ()
@@ -771,20 +744,25 @@ The built in view-mode is useful when you just want to read a file. This ease th
          ("k" . previous-line)
          ("/" . swiper))
   :config
+  (defvar-local my/view-hl-line-cookie nil)
   (add-hook 'view-mode-hook
             (lambda ()
-              (make-variable-buffer-local 'line-move-visual)
-              (setq-local line-move-visual nil)
-              (setq-local hl-line-changed-cookie
-                          (face-remap-add-relative 'hl-line '((:background "#734242")))))))
+              (if view-mode
+                  (setq-local line-move-visual nil
+                              my/view-hl-line-cookie
+                              (face-remap-add-relative 'hl-line '(:background "#734242")))
+                (kill-local-variable 'line-move-visual)
+                (when my/view-hl-line-cookie
+                  (face-remap-remove-relative my/view-hl-line-cookie)
+                  (setq my/view-hl-line-cookie nil))))))
 #+END_SRC
 
 ** Imenu Mode
 
 #+BEGIN_SRC emacs-lisp
 (defun my/vue-imenu-index ()
-  (when (or (equal "vue" (file-name-extension (buffer-file-name)))
-            (equal "js" (file-name-extension (buffer-file-name))))
+  (when (and buffer-file-name
+             (member (file-name-extension buffer-file-name) '("vue" "js")))
     (setq-local imenu-create-index-function
                 (lambda () (imenu--generic-function
                        '(("Style" "^\\(<style.*>\\)" 1)
@@ -893,21 +871,6 @@ Use =Shift-<arrow key>= to move between windows.
 
 #+BEGIN_SRC emacs-lisp
 (windmove-default-keybindings)
-#+END_SRC
-
-Make =C-x o= switch to next window and =C-x C-o= switch to previous window.
-
-#+BEGIN_SRC emacs-lisp
-(defun my/switch-window-forward ()
-  (interactive)
-  (other-window 1))
-
-(defun my/switch-window-backward ()
-  (interactive)
-  (other-window -1))
-
-(bind-keys ("C-x o" . my/switch-window-backward)
-           ("C-x C-o" . my/switch-window-forward))
 #+END_SRC
 
 *** Quick Switch to Previous Buffer
@@ -1253,11 +1216,8 @@ When Company suggestions is shown pressing =C-w= will be captured by Company and
   (--each '("*Apropos*"
             "*Warnings*"
             "*coffee-compiled*"
-            "*Ack-and-a-half*"
             "*Compile-Log*"
             "*SQL*"
-            "*Package Commit List*"
-            "*Compile-Log*"
             (" *undo-tree*" :position bottom)
             "*compilation*"
             "*elm*"
@@ -1322,13 +1282,17 @@ Focus help popup so we can exit it easily with popwin.
                 (setq flycheck-javascript-eslint-executable "eslint_d"))
               (setq-local flycheck-checker 'javascript-eslint)))
 
+  ;; eslint only for web-mode files that can contain JS
   (flycheck-add-mode 'javascript-eslint 'web-mode)
   (add-hook 'web-mode-hook
             (lambda ()
               (direnv-update-environment default-directory)
               (when (executable-find "eslint_d")
                 (setq flycheck-javascript-eslint-executable "eslint_d"))
-              (setq-local flycheck-checker 'javascript-eslint)))
+              (unless (and buffer-file-name
+                           (string-match-p "\\.\\(vue\\|html\\|ts\\)\\'" buffer-file-name))
+                (setq-local flycheck-disabled-checkers
+                            (cons 'javascript-eslint flycheck-disabled-checkers)))))
 
   (add-hook 'emacs-lisp-mode-hook
             (lambda () (add-to-list 'flycheck-disabled-checkers 'emacs-lisp-checkdoc)))
@@ -1338,19 +1302,6 @@ Focus help popup so we can exit it easily with popwin.
                       :underline '(:style wave :color "#BC8383")
                       :extend 't)
   )
-#+END_SRC
-
-Show flycheck errors in a popup
-
-#+BEGIN_SRC emacs-lisp
-;; (use-package flycheck-popup-tip
-;;   :config
-;;   (add-hook 'flycheck-mode-hook #'flycheck-popup-tip-mode)
-;;   (set-face-attribute 'popup-tip-face nil
-;;                       :background 'unspecified
-;;                       :foreground 'unspecified
-;;                       :inherit 'company-tooltip
-;;                       :extend 't))
 #+END_SRC
 
 ** Aggressive Indent
@@ -1423,7 +1374,12 @@ Use the [[https://github.com/AndreaCrotti/yasnippet-snippets][Yasnippet official
 Highlights selected buffer and dims others
 
 #+begin_src emacs-lisp
-(use-package dimmer)
+(use-package dimmer
+  :config
+  (dimmer-configure-magit)
+  (dimmer-configure-which-key)
+  (dimmer-configure-org)
+  (dimmer-mode t))
 #+end_src
 
 
@@ -1552,15 +1508,9 @@ Counsel adds a lot of extra functionality & integraion to ivy-mode
           (funcall command source target 1)))
      command prompt))
 
-  (defun my/kill-buffer-and-trash-file (file)
-    (when file
-      (kill-buffer (get-file-buffer file)))
-    (move-file-to-trash file))
-
   (ivy-add-actions
    'counsel-find-file
    `(("c" ,(given-file #'copy-file "Copy") "cp")
-     ("d" my/kill-buffer-and-trash-file "rm")
      ("m" ,(given-file #'rename-file "Move") "mv"))))
 #+END_SRC
 
@@ -1704,11 +1654,9 @@ Otherwise it passes its argument to `counsel-projectile-rg'"
                                (git-commit-turn-on-flyspell)))
          )
   :config
-  (setq magit-push-always-verify nil
-        magit-use-sticky-arguments 'current
+  (setq magit-use-sticky-arguments 'current
         magit-bury-buffer-function 'magit-mode-quit-window
         magit-section-cache-visibility 't
-        magit-revert-buffers 'silent
         magit-diff-refine-hunk 't
         magit-published-branches nil
         magit-rebase-arguments '("--autostash")
@@ -1739,7 +1687,6 @@ Otherwise it passes its argument to `counsel-projectile-rg'"
                                                  (recent . show))
         magit-section-visibility-indicator nil)
 
-  (use-package magit-popup)
   (use-package magit-section)
   (use-package magit-org-todos
     :config (magit-org-todos-autoinsert))
@@ -1804,15 +1751,6 @@ Integrating Emacs with [[https://direnv.net/][direnv]] allows us to put project 
 #+BEGIN_SRC emacs-lisp
 (use-package git-timemachine
   :commands git-timemachine)
-#+END_SRC
-
-** Clone Github Projects From Emacs
-[[https://github.com/dgtized/github-clone.el][Github Clone]] allows you to clone or fork a repo on Github without
-leaving Emacs.
-
-#+BEGIN_SRC emacs-lisp
-(use-package github-clone
-  :commands github-clone)
 #+END_SRC
 
 ** Insert GitHub gitignore templates
@@ -2288,7 +2226,6 @@ Set the built-in js-mode's indentation
 #+BEGIN_SRC emacs-lisp
 (use-package css-mode
   :ensure nil
-  :mode "\\'.css\\'"
   :config
   (setq css-indent-offset 2)
 
@@ -2497,61 +2434,16 @@ I edit jinja files with names like =example.conf.j2= so I want Emacs to strip th
   :mode "\\.go\\'"
   :config
   (unbind-key "C-c C-d" go-mode-map)
-  (add-hook 'before-save-hook
-            (lambda ()
-              (when (string= major-mode "go-mode")
-                (gofmt-before-save)))))
-#+END_SRC
+  (add-hook 'before-save-hook #'gofmt-before-save)
 
-Override the =go-goto-*= methods to push to the mark ring before jumping
-
-#+BEGIN_SRC emacs-lisp
-(defun my/go-goto-arguments ()
-  (interactive)
-  (push-mark)
-  (go-goto-arguments))
-
-(defun my/go-goto-docstring ()
-  (interactive)
-  (push-mark)
-  (go-goto-docstring))
-
-(defun my/go-goto-imports ()
-  (interactive)
-  (push-mark)
-  (go-goto-imports))
-
-(defun my/go-goto-function ()
-  (interactive)
-  (push-mark)
-  (go-goto-function))
-
-(defun my/go-goto-function-name ()
-  (interactive)
-  (push-mark)
-  (go-goto-function-name))
-
-(defun my/go-goto-return-value ()
-  (interactive)
-  (push-mark)
-  (go-goto-return-values))
-
-(defun my/go-goto-method-receiver ()
-  (interactive)
-  (push-mark)
-  (go-goto-method-receiver))
-
-(add-hook 'go-mode-hook
-          (lambda ()
-            (bind-keys :map go-goto-map
-                       ("a" . my/go-goto-arguments)
-                       ("d" . my/go-goto-docstring)
-                       ("f" . my/go-goto-function)
-                       ("i" . my/go-goto-imports)
-                       ("m" . my/go-goto-method-receiver)
-                       ("n" . my/go-goto-function-name)
-                       ("r" . my/go-goto-return-value))))
-
+  ;; Push to the mark ring before jumping with `go-goto-*' commands
+  (defun my/go-goto-push-mark ()
+    (when (memq this-command '(go-goto-arguments go-goto-docstring go-goto-function
+                               go-goto-function-name go-goto-imports
+                               go-goto-method-receiver go-goto-return-values))
+      (push-mark)))
+  (add-hook 'go-mode-hook
+            (lambda () (add-hook 'pre-command-hook #'my/go-goto-push-mark nil t))))
 #+END_SRC
 
 ** Rust Mode
@@ -2752,19 +2644,6 @@ h1 {
 (bind-key "C-x t [" 'my/toggle-brace)
 #+END_SRC
 
-** Yank and Remove From History
-This is useful when you want to paste sensitive information and do not want it to stay in the =kill-ring= variable. Like pasting a password to =tramp=.
-
-#+BEGIN_SRC emacs-lisp
-(defun yank-and-remove-from-killring ()
-  (interactive)
-  (yank)
-  (setq kill-ring
-        (remove (first kill-ring) kill-ring)))
-
-(bind-keys ("C-M-y" . yank-and-remove-from-killring))
-#+END_SRC
-
 ** Insert Arabic Tatweel Character
 بعض الأحيان أحتاج أمـــــــــــد بعض الكلمات
 
@@ -2785,19 +2664,6 @@ Taken from [[https://github.com/magnars/.emacs.d/blob/master/defuns/buffer-defun
   (indent-region (point-min) (point-max)))
 
 (bind-keys ("C-c TAB" . indent-buffer))
-#+END_SRC
-
-** Clean the Buffer
-Taken from [[https://github.com/magnars/.emacs.d/blob/master/defuns/buffer-defuns.el#L144-166][Magnars' Emacs]]
-
-#+BEGIN_SRC emacs-lisp
-(defun cleanup-buffer ()
-  "Perform a bunch of operations on the whitespace content of a buffer.
-Including indent-buffer, which should not be called automatically on save."
-  (interactive)
-  (untabify-buffer)
-  (delete-trailing-whitespace)
-  (indent-buffer))
 #+END_SRC
 
 ** Calculate Expression and Insert It

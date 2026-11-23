@@ -36,9 +36,6 @@ Setup ELPA package sources. Emacs activates installed packages itself before loa
 #+BEGIN_SRC emacs-lisp
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
 (add-to-list 'package-archives '("melpa-stable" . "https://stable.melpa.org/packages/") t)
-
-(unless package-archive-contents
-  (package-refresh-contents))
 #+END_SRC
 
 ** Setup use-package
@@ -117,7 +114,6 @@ and press =C-h v=.
       confirm-kill-emacs 'y-or-n-p
       delete-by-moving-to-trash t
       echo-keystrokes 0.1
-      font-lock-maximum-decoration t
       gc-cons-threshold (* 50 1024 1024)
       hscroll-step 1
       inhibit-startup-echo-area-message t
@@ -131,20 +127,20 @@ and press =C-h v=.
       scroll-conservatively 10
       scroll-preserve-screen-position 'always
       shift-select-mode nil
-      transient-mark-mode t
       truncate-partial-width-windows nil
       uniquify-buffer-name-style 'forward
       vc-follow-symlinks 't
       default-directory "~/"
       command-line-default-directory "~/"
       kill-ring-max 1000
-      show-paren-mode nil
       suggest-key-bindings nil
       ;; Double the default undo limits
       undo-limit 320000
       undo-strong-limit 480000
       undo-outer-limit 48000000
       )
+
+(show-paren-mode -1)
 
 (setq-default comment-column 0)
 #+END_SRC
@@ -1017,7 +1013,7 @@ the closing pair.
 
 #+BEGIN_SRC emacs-lisp
 (use-package smartparens
-  :bind (:map sp-keymap
+  :bind (:map smartparens-mode-map
               ("M-<backspace>" . sp-unwrap-sexp)
               ("M-." . sp-forward-slurp-sexp)
               ("M-," . sp-forward-barf-sexp)
@@ -1470,7 +1466,7 @@ Counsel adds a lot of extra functionality & integraion to ivy-mode
   (defun given-file (command prompt)
     "Run `command' with `prompt', `source', and `target'. `source' is set from `ivy' and `target' is set from prompting the user"
     (apply-partially
-     '(lambda (command prompt source)
+     (lambda (command prompt source)
         (let ((target (read-file-name (format "%s %s to:" prompt source))))
           (funcall command source target 1)))
      command prompt))
@@ -1912,9 +1908,7 @@ Configuration to modes that are associated with file extensions.
 
 #+BEGIN_SRC emacs-lisp
 (use-package text-mode
-  :preface (provide 'text-mode)
   :ensure nil
-  :mode ("\\.txt\\'" "\\.text\\'")
   :config
   (add-hook 'text-mode-hook
             (lambda ()
@@ -2211,15 +2205,8 @@ Set the built-in js-mode's indentation
 #+BEGIN_SRC emacs-lisp
 (use-package yaml-mode
   :mode "\\.yaml\\'"
-  :bind (:map yaml-mode-map
-              ("<return>" . newline-and-indent))
   :config
-  (add-hook 'yaml-mode-hook #'turn-off-flyspell)
-  ;; Fix yaml newline which was broken by https://github.com/yoshiki/yaml-mode/commit/ac21293ee6d66bb04e0fc6ebc332ee038a5a3824
-  (add-hook 'yaml-mode-hook
-            (lambda ()
-              (setq yaml-nested-map-re ".*: *\\(?:&.*\\|{ *\\|!!?[^
-]+ *\\)?$"))))
+  (add-hook 'yaml-mode-hook #'turn-off-flyspell))
 #+END_SRC
 
 ** Lua Mode
@@ -2424,13 +2411,6 @@ I edit jinja files with names like =example.conf.j2= so I want Emacs to strip th
   (use-package flycheck-rust))
 #+end_src
 
-
-** TOML Mode
-
-#+BEGIN_SRC emacs-lisp
-(use-package toml-mode
-  :mode "\\.toml\\'")
-#+END_SRC
 
 
 ** Clojure Mode
@@ -2648,7 +2628,7 @@ I use =open-line= a lot and most of the time I have to manually indent the new l
 (defun my/open-line (prefix)
   "Indent the new line after `open-line'"
   (interactive "P")
-  (let ((beginning-of-line-p (= (point) (point-at-bol))))
+  (let ((beginning-of-line-p (= (point) (line-beginning-position))))
     (save-excursion
       (if beginning-of-line-p
           (newline)

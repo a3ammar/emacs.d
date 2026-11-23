@@ -876,7 +876,7 @@ These are my personal preference to the default Emacs keybindings.
       (call-interactively 'kill-buffer)
     (call-interactively 'kill-current-buffer)))
 
-(bind-keys ("RET" . reindent-then-newline-and-indent)
+(bind-keys ("RET" . newline-and-indent)
            ("C-w" . backward-kill-word)
            ("C-k" . kill-dwim)
            ("C-x C-k" . kill-buffer-dwim)
@@ -2338,7 +2338,7 @@ Add [[https://github.com/felipeochoa/rjsx-mode][rjsx-mode]] to handle jsx files
 
 #+BEGIN_SRC emacs-lisp
 (use-package python
-  :bind (("RET" . newline-and-indent)
+  :bind (:map python-mode-map
          ("M-n" . python-nav-forward-block)
          ("M-p" . python-nav-backward-block))
   :config

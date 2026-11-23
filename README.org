@@ -2472,13 +2472,14 @@ Add [[https://github.com/felipeochoa/rjsx-mode][rjsx-mode]] to handle jsx files
 ** Shell Conf Mode
 
 #+BEGIN_SRC emacs-lisp
-(use-package sh-mode
+(use-package sh-script
   :ensure nil
-  :mode ("\\.zsh\\'" "\\.gitignore\\'" "\\.envrc\\'" "\\.flowconfig\\'")
-  :interpreter "zsh"
+  :mode (("\\.zsh\\'" . sh-mode)
+         ("\\.gitignore\\'" . sh-mode)
+         ("\\.envrc\\'" . sh-mode))
+  :interpreter ("zsh" . sh-mode)
   :config
-  (unbind-key "C-c C-c" sh-mode-map)
-  (setq-default sh-basic-offset 2))
+  (unbind-key "C-c C-c" sh-mode-map))
 #+END_SRC
 
 I use [[https://github.com/sorin-ionescu/prezto][prezto]] and I want to associate zsh files without extension to =sh-mode=

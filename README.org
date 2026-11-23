@@ -645,7 +645,7 @@ A few configuration for Emacs Dired mode.
   :config
   (setq dired-dwim-target 't
         insert-directory-program "gls"
-        dired-listing-switches "-alhtG1v --group-directories-first"
+        dired-listing-switches "-alhGv --group-directories-first"
         dired-recursive-deletes 'always)
 
   (use-package dired-x
@@ -1130,16 +1130,15 @@ Change beginning/end of s-expression movement to go outside of the s-expression 
         company-minimum-prefix-length 3
         company-dabbrev-downcase nil)
 
-  (add-hook 'company-mode-hook
-            (lambda ()
-              (set-face-attribute 'company-template-field nil
-                                  :foreground 'unspecified
-                                  :background 'unspecified
-                                  :inherit 'region
-                                  :extend 't)
-              (set-face-attribute 'company-preview nil
-                                  :foreground 'unspecified
-                                  :background "#526652")))
+  (with-eval-after-load 'company-template
+    (set-face-attribute 'company-template-field nil
+                        :foreground 'unspecified
+                        :background 'unspecified
+                        :inherit 'region
+                        :extend 't))
+  (set-face-attribute 'company-preview nil
+                      :foreground 'unspecified
+                      :background "#526652")
 
   (global-company-mode))
 #+END_SRC
@@ -1306,9 +1305,10 @@ Focus help popup so we can exit it easily with popwin.
 
 #+BEGIN_SRC emacs-lisp
 (use-package yasnippet
-  :defer t
+  :defer 1
   :init
   (setq yas-snippet-dirs '("~/.emacs.d/snippets/"))
+  :config
   (yas-global-mode))
 #+END_SRC
 
@@ -2133,7 +2133,8 @@ Set the built-in js-mode's indentation
 #+BEGIN_SRC emacs-lisp
 (use-package web-mode
   :pin melpa-stable
-  :bind (("C-c C-e C-r" . web-mode-element-rename))
+  :bind (:map web-mode-map
+              ("C-c C-e C-r" . web-mode-element-rename))
   :mode ("\\.html$" "\\.xml$" "\\.erb$" "\\.vue$" "\\.svg$" "\\.ts$" "\\.php$")
   :config
   (setq web-mode-enable-current-element-highlight 't

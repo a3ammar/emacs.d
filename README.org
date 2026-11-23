@@ -16,7 +16,7 @@ I prefer to have all Emacs history and temporary files under one directory (=~/e
 ** Early Init
 Tangled to =early-init.el=, which Emacs loads before activating packages and
 before drawing the first frame. Keeps native compilation output under
-=history/= and sets frame parameters early so the tool bar never flashes.
+=history/= and sets the initial frame parameters.
 
 #+begin_src emacs-lisp :tangle early-init.el
 (startup-redirect-eln-cache (expand-file-name "history/eln-cache/" user-emacs-directory))
@@ -41,7 +41,11 @@ Setup ELPA package sources. Emacs activates installed packages itself before loa
 ** Setup use-package
 Read about [[https://github.com/jwiegley/use-package][use-package]].
 
+=use-package-always-ensure= lives in =use-package-ensure=, which the autoloaded
+=use-package= macro doesn't load.
+
 #+BEGIN_SRC emacs-lisp
+(require 'use-package-ensure)
 (setq use-package-verbose t
       use-package-always-ensure t)
 #+END_SRC
@@ -61,12 +65,13 @@ This will help [[https://github.com/tarsius/auto-compile][auto compile]] each li
 #+END_SRC
 
 
-** Depend on Dash and S Libraries
-This whole configuration depends on [[https://github.com/magnars/dash.el][dash.el]] and [[https://github.com/magnars/s.el][s.el]] so load them early.
+** Depend on Dash, S and F Libraries
+This whole configuration depends on [[https://github.com/magnars/dash.el][dash.el]], [[https://github.com/magnars/s.el][s.el]] and [[https://github.com/rejeep/f.el][f.el]] so load them early.
 
 #+BEGIN_SRC emacs-lisp
 (use-package s)
 (use-package dash :config (dash-enable-font-lock))
+(use-package f)
 #+END_SRC
 
 ** Pin Depencies to stable versions
@@ -176,6 +181,12 @@ This is important to set early on so Emacs initializes with the correct language
 ** Set the Scratch Buffer's Default Mode
 #+BEGIN_SRC emacs-lisp
 (setq initial-major-mode 'org-mode)
+#+END_SRC
+
+Don't load Org's extra link types (gnus, rmail, docview…).
+
+#+BEGIN_SRC emacs-lisp
+(setq org-modules nil)
 #+END_SRC
 
 And protect it from accidental killing
@@ -1695,7 +1706,8 @@ Otherwise it passes its argument to `counsel-projectile-rg'"
 Browse current commit or file at its remote repo.
 
 #+BEGIN_SRC emacs-lisp
-(use-package browse-at-remote)
+(use-package browse-at-remote
+  :defer t)
 #+END_SRC
 
 
@@ -1842,7 +1854,8 @@ Makes you able to [[https://github.com/emacsfodder/move-text][move line]] or reg
 [[https://github.com/mhayashi1120/Emacs-wgrep/][wgrep]] makes [[http://manuel-uberti.github.io/emacs/2018/02/10/occur/][refactoring]] easier
 
 #+BEGIN_SRC emacs-lisp
-(use-package wgrep)
+(use-package wgrep
+  :defer t)
 #+END_SRC
 
 ** Dumb Jump
@@ -1881,6 +1894,7 @@ Allows you edit region in a separate buffer
 
 #+begin_src emacs-lisp
 (use-package ghostel
+  :defer t
   :config
   ;; C-x is in `ghostel-keymap-exceptions', so C-x C-e would otherwise hit
   ;; Emacs' `eval-last-sexp'.  Forward it to the terminal instead (Claude
@@ -2186,6 +2200,7 @@ Set the built-in js-mode's indentation
 #+BEGIN_SRC emacs-lisp
 (use-package css-mode
   :ensure nil
+  :defer t
   :config
   (setq css-indent-offset 2)
 
@@ -2310,6 +2325,7 @@ Associate systemd files with conf-mode
   )
 
 (use-package sql-indent
+  :defer t
   :config
   (defvar my/sql-indentation-offsets-alist
     `((select-clause 0)
@@ -2378,6 +2394,13 @@ I edit jinja files with names like =example.conf.j2= so I want Emacs to strip th
 #+BEGIN_SRC emacs-lisp
 (use-package dockerfile-mode
   :mode "Dockerfile")
+#+END_SRC
+
+** Nginx Mode
+
+#+BEGIN_SRC emacs-lisp
+(use-package nginx-mode
+  :defer t)
 #+END_SRC
 
 ** Go Mode
@@ -2484,6 +2507,7 @@ PO mode is used to edit and manipulate =gettext= translation files
 
 #+begin_src emacs-lisp
 (use-package po-mode
+  :defer t
   :config
   (add-hook 'po-subedit-mode-hook (lambda ()
                                     (activate-input-method "arabic-mac"))))

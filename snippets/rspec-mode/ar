@@ -1,4 +1,0 @@
-# -*- mode: snippet -*-
-# name: allow(Something).to receive(:thing)
-# --
-allow(${1:Something}).to receive(:${2:thing})$0

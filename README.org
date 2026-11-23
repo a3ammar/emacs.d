@@ -80,7 +80,6 @@ Avoid breaking packages by pinning those dependencies to their stable version.
          (epl . "melpa-stable")
          (f . "melpa-stable")
          (hydra . "melpa-stable")
-         (inflections . "melpa-stable")
          (logito . "melpa-stable")
          (makey . "melpa-stable")
          (names . "melpa-stable")
@@ -532,8 +531,7 @@ Automatically transform symbols like lambda into the greek letter =λ=
 
 (--each '(web-mode-hook
           js-mode-hook
-          js2-mode-hook
-          rjsx-mode-hook)
+          js2-mode-hook)
   (add-hook it
             (lambda () (setq-local prettify-symbols-alist nil))))
 
@@ -843,7 +841,6 @@ Minor mode that buttonizes URLs
 Change the location of these modes config/cache files to the proper path
 
 #+begin_src emacs-lisp
-(setq semanticdb-default-save-directory (concat my/history-dir "semanticdb"))
 (setq eshell-directory-name (concat my/history-dir "eshell"))
 #+end_src
 
@@ -1181,7 +1178,7 @@ Change beginning/end of s-expression movement to go outside of the s-expression 
 #+BEGIN_SRC emacs-lisp
 (use-package company
   :config
-  (setq company-global-modes '(not inf-ruby-mode eshell-mode)
+  (setq company-global-modes '(not eshell-mode)
         company-idle-delay 0.3
         company-minimum-prefix-length 3
         company-dabbrev-downcase nil)
@@ -1253,34 +1250,23 @@ When Company suggestions is shown pressing =C-w= will be captured by Company and
   (autoload 'popwin-mode "popwin.el" nil t)
   (popwin-mode)
   :config
-  (--each '(("*rspec-compilation*" :tail nil)
-            "*Apropos*"
+  (--each '("*Apropos*"
             "*Warnings*"
-            "*projectile-rails-server*"
             "*coffee-compiled*"
-            "*Bundler*"
-            "*projectile-rails-compilation*"
             "*Ack-and-a-half*"
-            ("*ruby*" :height 0.75)
-            ("*rails*" :height 0.75)
             "*Compile-Log*"
-            "*pry*"
             "*SQL*"
-            "*projectile-rails-generate*"
             "*Package Commit List*"
             "*Compile-Log*"
             (" *undo-tree*" :position bottom)
             "*compilation*"
-            ("RuboCop.*" :regexp 't)
             "*elm*"
             "*xcrun swift*"
             ("*HTTP Response*" :position bottom :height 30)
             "*Flycheck errors*"
             ("*Flycheck error messages*" :noselect t)
             "*js*"
-            "*Python*"
-            "*cider-error*"
-            "*cider-doc*")
+            "*Python*")
     (push it popwin:special-display-config)))
 #+END_SRC
 
@@ -1703,27 +1689,6 @@ Otherwise it passes its argument to `counsel-projectile-rg'"
            ("s" . my/counsel-projectile-rg))
 #+END_SRC
 
-
-** Projectile Rails
-[[https://github.com/asok/projectile-rails][Projectile Rails]] adds Rails integration to projectile.
-
-#+BEGIN_SRC emacs-lisp
-(use-package projectile-rails
-  :commands (projectile-rails-on)
-  :config
-  (setq projectile-rails-font-lock-face-name 'font-lock-builtin-face
-        projectile-rails-stylesheet-re "\\.scss\\'")
-
-  (set-face-attribute 'projectile-rails-keyword-face nil
-                      :inherit 'font-lock-builtin-face)
-
-  (--each '(ruby-mode-hook
-            web-mode-hook
-            yaml-mode-hook
-            scss-mode-hook
-            js2-mode-hook)
-    (add-hook it (lambda () (when (projectile-project-p) (projectile-rails-on))))))
-#+END_SRC
 
 ** Magit
 [[https://magit.vc/][Magit]] is the best interface to Git
@@ -2179,84 +2144,13 @@ if =universal-argument= is supplied it replaces it s-expression with its result.
 (use-package ruby-mode
   :mode "\\.rb\\'"
   :interpreter "ruby"
-  :bind (:map ruby-mode-map
-              ("<return>" . reindent-then-newline-and-indent))
   :config
   (setq ruby-indent-level 2
         ruby-insert-encoding-magic-comment nil)
 
   ;; Highlight `&&' and `||' as a builtin ruby keywords
   (font-lock-add-keywords 'ruby-mode
-                          '(("\\(&&\\|||\\)" . font-lock-builtin-face)))
-
-  (use-package inf-ruby
-    :commands (ruby-send-block-and-go ruby-send-region-and-go)
-    :config
-    (setq inf-ruby-default-implementation "pry")
-    (add-hook 'ruby-mode-hook #'inf-ruby-minor-mode))
-
-  (use-package rake
-    :commands rake
-    :config
-    (setq rake-cache-file (concat my/history-dir "rake.cache")
-          rake-completion-system 'ivy-read))
-
-  (use-package rspec-mode
-    :bind-keymap ("C-c C-," . rspec-mode-keymap)
-    :config
-    (setq rspec-compilation-skip-threshold 2
-          rspec-snippets-fg-syntax 'concise
-          rspec-use-spring-when-possible t
-          rspec-use-bundler-when-possible t
-          compilation-scroll-output t)
-
-    (rspec-install-snippets)
-
-    (add-hook 'rspec-compilation-mode-hook (lambda () (setq-local truncate-lines nil))))
-
-  (use-package bundler
-    :commands bundle-install)
-
-  (use-package rubocop
-    :commands (rubocop-check-project rubocop-check-current-file)
-    :bind (("C-c r <" . my/rubocop-check-project)
-           ("C-c r , " . my/rubocop-check-current-file))))
-#+END_SRC
-
-
-Override =rubocop= functions so they automatically switch to the compilation buffer
-
-#+BEGIN_SRC emacs-lisp
-(defun my/rubocop-check-current-file ()
-  (interactive)
-  (rubocop-check-current-file)
-  (popwin:select-popup-window))
-
-(defun my/rubocop-check-project ()
-  (interactive)
-  (rubocop-check-project)
-  (popwin:select-popup-window))
-#+END_SRC
-
-[[https://github.com/JoshCheek/rcodetools][rcodetools]] provide a way to evaulate ruby code inside your buffer. The
-way it works is you add ~# =>~ after an expression and then run ~xmp~
-command and it will insert the result after the comment.
-
-For [[http://emacsblog.org/2007/07/21/package-faves-rcodetools/][more information]].
-
-#+BEGIN_SRC emacs-lisp
-(use-package rcodetools
-  :ensure nil
-  :commands xmp
-  :bind (:map ruby-mode-map ("C-c C-c" . xmp)))
-
-;; (defadvice my/comment-dwim (around rct-hack activate)
-;;   "If comment-dwim is successively called, add => mark."
-;;   (if (and (eq major-mode 'ruby-mode)
-;;            (eq last-command 'my/comment-dwim))
-;;       (progn (insert "=>")
-;;              (xmp))
-;;     ad-do-it))
+                          '(("\\(&&\\|||\\)" . font-lock-builtin-face))))
 #+END_SRC
 
 ** Javascript Mode
@@ -2288,15 +2182,6 @@ Set the built-in js-mode's indentation
 
 #+BEGIN_SRC emacs-lisp
 (setq js-indent-level 2)
-#+END_SRC
-
-Add [[https://github.com/felipeochoa/rjsx-mode][rjsx-mode]] to handle jsx files
-
-#+BEGIN_SRC emacs-lisp
-(use-package rjsx-mode
-  :mode "\\.jsx\\'"
-  :config
-  (flycheck-add-mode 'javascript-eslint 'rjsx-mode))
 #+END_SRC
 
 ** JSON mode
@@ -2507,11 +2392,7 @@ Associate systemd files with conf-mode
 
 #+BEGIN_SRC emacs-lisp
 (use-package haml-mode
-  :mode ("\\.haml\\'" "\\.haml\\.erb\\'")
-  :bind (:map haml-mode-map
-              ("<return>" . newline-and-indent))
-  :config
-  (add-hook 'haml-mode-hook #'rspec-mode))
+  :mode ("\\.haml\\'" "\\.haml\\.erb\\'"))
 #+END_SRC
 
 ** Coffeescript Mode
@@ -2521,9 +2402,7 @@ Associate systemd files with conf-mode
   :mode ("\\.coffee\\'" "\\.coffee\\.erb$")
   :config
   (setq coffee-compile-jump-to-error nil
-        coffee-tab-width 2)
-
-  (add-hook 'coffee-mode-hook #'rspec-mode))
+        coffee-tab-width 2))
 #+END_SRC
 
 ** SQL Mode
@@ -2571,9 +2450,7 @@ I edit jinja files with names like =example.conf.j2= so I want Emacs to strip th
 
 #+BEGIN_SRC emacs-lisp
 (use-package elm-mode
-  :mode "\\.elm\\'"
-  :bind (:map elm-mode-map
-              ("<return>" . newline-and-indent)))
+  :mode "\\.elm\\'")
 #+END_SRC
 
 ** Haskell Mode
@@ -2705,31 +2582,7 @@ Override the =go-goto-*= methods to push to the mark ring before jumping
   :mode "\\.clj\\'"
   :config
   (add-hook 'clojure-mode-hook #'turn-on-eldoc-mode)
-  (add-hook 'clojure-mode-hook #'aggressive-indent-mode)
-
-  (use-package cider
-    :pin melpa-stable
-    :bind (:map cider-mode-map
-                ("C-." . cider-find-var)
-                ("C-," . cider-pop-back))
-    :config
-    (unbind-key "M-." cider-mode-map)
-    (unbind-key "M-," cider-mode-map)))
-#+END_SRC
-
-
-** EIN mode
-
-[[https://tkf.github.io/emacs-ipython-notebook/][Emacs IPython Notebook]] mode makes working with jupyter easier
-
-#+BEGIN_SRC emacs-lisp
-(use-package ein
-  :mode "\\.ipynb\\'"
-  :config
-  (add-hook 'ein:notebook-mode-hook
-            (lambda ()
-              (unbind-key "M-," ein:notebook-mode-map)
-              (unbind-key "M-." ein:notebook-mode-map))))
+  (add-hook 'clojure-mode-hook #'aggressive-indent-mode))
 #+END_SRC
 
 
@@ -2760,8 +2613,7 @@ Override the =go-goto-*= methods to push to the mark ring before jumping
               (c-set-offset 'arglist-intro '++)
               (c-set-offset 'arglist-cont-nonempty '++)
               (c-set-offset 'inextern-lang 0)
-              (setq sp-escape-quotes-after-insert nil)
-              (semantic-mode)))
+              (setq sp-escape-quotes-after-insert nil)))
 
   (add-hook 'c++-mode-hook
             (lambda ()
@@ -2770,14 +2622,8 @@ Override the =go-goto-*= methods to push to the mark ring before jumping
               (when (my/current-buffer-is-a "p4")
                 (electric-indent-mode nil))))
 
-  ;; Workaround semantic and company issue
-  (--each '(semantic-analyze-completion-at-point-function
-            semantic-analyze-notc-completion-at-point-function
-            semantic-analyze-nolongprefix-completion-at-point-function)
-    (remove-hook 'completion-at-point-functions it))
-
   (use-package uncrustify-mode
-    :bind ("C-c C-f" . uncrustify-buffer)))
+    :bind (:map c-mode-base-map ("C-c C-f" . uncrustify-buffer))))
 #+END_SRC
 
 
@@ -2869,24 +2715,6 @@ Better comments, taken from [[http://www.opensubscriber.com/message/emacs-devel@
         (move-to-column column)))))
 
 (bind-keys ("C-x C-y" . my/duplicate-line))
-#+END_SRC
-
-** Flip Colon
-
-#+BEGIN_SRC emacs-lisp
-(defun my/flip-colons ()
-  "Move colon `:' to beginning of the world if it's at the end or vice versa"
-  (interactive)
-  (let ((word (thing-at-point 'sexp))
-        (bounds (bounds-of-thing-at-point 'sexp)))
-    (when (or (s-starts-with-p ":" word)
-              (s-ends-with-p ":" word))
-      (delete-region (car bounds) (cdr bounds))
-      (if (s-starts-with-p ":" word)
-          (insert (s-append ":" (s-chop-prefix ":" word)))
-        (insert (s-prepend ":" (s-chop-suffix ":" word)))))))
-
-(bind-keys ("C-:" . my/flip-colons))
 #+END_SRC
 
 ** Expand Inline Braces  to Multiline

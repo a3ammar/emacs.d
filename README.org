@@ -13,21 +13,27 @@ I prefer to have all Emacs history and temporary files under one directory (=~/e
 (defvar my/elisp-dir (expand-file-name "elisp/" user-emacs-directory))
 #+END_SRC
 
-** Set native compilation directory
+** Early Init
+Tangled to =early-init.el=, which Emacs loads before activating packages and
+before drawing the first frame. Keeps native compilation output under
+=history/= and sets frame parameters early so the tool bar never flashes.
 
-#+begin_src emacs-lisp
-(startup-redirect-eln-cache (concat my/history-dir "eln-cache/"))
-(setcar native-comp-eln-load-path (concat my/history-dir "eln-cache/"))
+#+begin_src emacs-lisp :tangle early-init.el
+(startup-redirect-eln-cache (expand-file-name "history/eln-cache/" user-emacs-directory))
+
+(setq default-frame-alist
+      (append '((tool-bar-lines . 0)
+                (menu-bar-lines . 0)
+                (vertical-scroll-bars)
+                (ns-transparent-titlebar . t)
+                (ns-appearance . dark))
+              default-frame-alist))
 #+end_src
 
 ** Initialize Packages
-Setup ELPA package sources and initialize =package.el=.
+Setup ELPA package sources. Emacs activates installed packages itself before loading this file.
 
 #+BEGIN_SRC emacs-lisp
-(setq package--init-file-ensured t)
-
-(package-initialize)
-
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
 (add-to-list 'package-archives '("melpa-stable" . "https://stable.melpa.org/packages/") t)
 
@@ -39,14 +45,8 @@ Setup ELPA package sources and initialize =package.el=.
 Read about [[https://github.com/jwiegley/use-package][use-package]].
 
 #+BEGIN_SRC emacs-lisp
-(unless (package-installed-p 'use-package)
-  (package-install 'use-package))
-
 (setq use-package-verbose t
       use-package-always-ensure t)
-
-(eval-when-compile
-  (require 'use-package))
 #+END_SRC
 
 ** Setup Automatic Compilation
@@ -918,17 +918,6 @@ Copied from [[http://www.reddit.com/r/emacs/comments/25v0eo/you_emacs_tips_and_t
 * OS Specific Configuration
 These are configuration specific to OSs. Mostly OS X for now.
 
-** Use Dark Frames
-
-A feature of Emacs 26.1
-
-#+BEGIN_SRC emacs-lisp
-(when (and (on-osx-p)
-           (version<= "26.1" emacs-version))
-  (add-to-list 'default-frame-alist '(ns-transparent-titlebar . t))
-  (add-to-list 'default-frame-alist '(ns-appearance . dark)))
-#+END_SRC
-
 ** Fix Emacs Environment Variables on OS X
 Emacs on OS X can't access the environment variables set in the shell profile. This help
 us workaround that.
@@ -969,18 +958,6 @@ See my [[https://github.com/a3ammar/homebrew-emacs-emoji][homebrew formula]]
 #+BEGIN_SRC emacs-lisp
 (when (on-osx-p)
   (set-fontset-font t 'symbol (font-spec :family "Apple Color Emoji") nil 'prepend))
-#+END_SRC
-
-** Trash Files Instead of Deleting Them
-Use AppleScript to move files to trash
-
-#+BEGIN_SRC emacs-lisp
-(defun my/system-move-file-to-trash (file)
-  "Use the command `trash' to move `file' to the system trash"
-  (do-applescript (format "tell application \"Finder\" to move the POSIX file \"%s\" to trash" file)))
-
-(when (on-osx-p)
-  (defalias 'move-file-to-trash 'my/system-move-file-to-trash))
 #+END_SRC
 
 ** Switch Back to Terminal After Emacs Client Exit
@@ -1218,7 +1195,6 @@ When Company suggestions is shown pressing =C-w= will be captured by Company and
             "*coffee-compiled*"
             "*Compile-Log*"
             "*SQL*"
-            (" *undo-tree*" :position bottom)
             "*compilation*"
             "*elm*"
             "*xcrun swift*"
@@ -1336,26 +1312,17 @@ Use the [[https://github.com/AndreaCrotti/yasnippet-snippets][Yasnippet official
   :defer t)
 #+END_SRC
 
-** Undo Tree
-[[http://www.dr-qubit.org/Emacs_Undo_Tree_package.html][Undo Tree]] is a better undo/redo alternative.
-
-#+BEGIN_SRC emacs-lisp
-(use-package undo-tree
-  :bind (("C-M-_" . undo-tree-visualize))
-  :init
-  (setq undo-tree-auto-save-history nil
-        undo-tree-history-directory-alist `(("." . ,(concat my/history-dir "undo-tree"))))
-  (global-undo-tree-mode))
-#+END_SRC
-
-** Vundo
+** Undo
+Linear undo/redo: =C-_= only undoes and =M-_= only redoes. [[https://github.com/casouri/vundo][Vundo]] shows the undo tree.
 
 #+begin_src emacs-lisp
-;; (use-package vundo
-;;   :bind ("C-M-_" . vundo)
-;;   :config
-;;   (setq vundo-roll-back-on-quit nil)
-;;   )
+(setq undo-no-redo t)
+(bind-key "M-_" #'undo-redo)
+
+(use-package vundo
+  :bind ("C-M--" . vundo)
+  :config
+  (setq vundo-roll-back-on-quit nil))
 #+end_src
 
 
@@ -1849,13 +1816,12 @@ Makes you able to [[https://github.com/emacsfodder/move-text][move line]] or reg
 #+END_SRC
 
 ** Easy Increment & Decrement Numbers
-[[https://github.com/cofi/evil-numbers][Evil Numbers]] makes incrementing and decrementing number easy.
+[[https://codeberg.org/ideasman42/emacs-shift-number][Shift Number]] makes incrementing and decrementing number easy.
 
 #+BEGIN_SRC emacs-lisp
-(use-package evil-numbers
-  :commands (evil-numbers/inc-at-pt evil-numbers/dec-at-pt)
-  :bind (("M-=" . evil-numbers/inc-at-pt)
-         ("M--" . evil-numbers/dec-at-pt)))
+(use-package shift-number
+  :bind (("M-=" . shift-number-up)
+         ("M--" . shift-number-down)))
 #+END_SRC
 
 ** ESUP - Emacs Start Up Profiler
@@ -1880,7 +1846,7 @@ Makes you able to [[https://github.com/emacsfodder/move-text][move line]] or reg
 [[https://github.com/mhayashi1120/Emacs-wgrep/][wgrep]] makes [[http://manuel-uberti.github.io/emacs/2018/02/10/occur/][refactoring]] easier
 
 #+BEGIN_SRC emacs-lisp
-(use-package wgrep-ag)
+(use-package wgrep)
 #+END_SRC
 
 ** Dumb Jump
@@ -2590,23 +2556,8 @@ Better comments, taken from [[http://www.opensubscriber.com/message/emacs-devel@
 ** Duplicate Line
 
 #+BEGIN_SRC emacs-lisp
-(defun my/duplicate-line (&optional args)
-  "duplicate the current line and while saving the current position"
-  (interactive "P")
-  (let ((column (current-column))
-        (times (prefix-numeric-value args)))
-    (-dotimes times
-      (lambda (_)
-        (move-beginning-of-line 1)
-        (kill-line)
-        (yank)
-        (open-line 1)
-        (next-line 1)
-        (yank)
-        (move-beginning-of-line 1)
-        (move-to-column column)))))
-
-(bind-keys ("C-x C-y" . my/duplicate-line))
+(setq duplicate-line-final-position -1)
+(bind-keys ("C-x C-y" . duplicate-dwim))
 #+END_SRC
 
 ** Expand Inline Braces  to Multiline
@@ -2707,23 +2658,6 @@ I use =open-line= a lot and most of the time I have to manually indent the new l
   (indent-according-to-mode))
 
 (bind-key "C-o" 'my/open-line)
-#+END_SRC
-
-
-** Rename File — Do What I Mean
-
-Taken from [[http://emacsredux.com/blog/2013/05/04/rename-file-and-buffer/][this blog post]] makes renaming files less painful.
-
-#+BEGIN_SRC emacs-lisp
-(defun my/rename-file-dwim ()
-  "Rename the current buffer and file it is visiting."
-  (interactive)
-  (let ((filename (buffer-file-name)))
-    (if (not (and filename (file-exists-p filename)))
-        (message "Buffer is not visiting a file!")
-      (let ((new-name (read-file-name "New name: " filename)))
-        (rename-file filename new-name t)
-        (set-visited-file-name new-name t t)))))
 #+END_SRC
 
 

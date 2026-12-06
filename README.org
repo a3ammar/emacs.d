@@ -1744,7 +1744,9 @@ Configuration to modes that are run by a keybinding or from =M-x=.
 [[https://github.com/magnars/multiple-cursors.el][Multiple Cursors]], as the name suggest, allows editing over multiple lines
 
 #+BEGIN_SRC emacs-lisp
-(use-package multiple-cursors
+;; The bound commands only load `multiple-cursors-core', never `multiple-cursors'.
+(use-package multiple-cursors-core
+  :ensure multiple-cursors
   :bind (("C-c SPC" . mc/edit-lines)
          ("M-]" . mc/mark-next-like-this)
          ("M-[" . mc/mark-previous-like-this)
@@ -1755,11 +1757,15 @@ Configuration to modes that are run by a keybinding or from =M-x=.
 
   (setq mc/list-file (concat my/history-dir "mc-lists.el"))
 
-  (set-face-attribute 'mc/cursor-bar-face nil
-                      :foreground nil
-                      :background "#022B35"
-                      :inverse-video nil
-                      :extend 't))
+  ;; Draw fake bar cursors like the real one: mc's shrunken "|" still
+  ;; renders a full character wide on macOS.
+  (advice-add 'mc/make-cursor-overlay-at-point :filter-return
+              (lambda (overlay)
+                (when (overlay-get overlay 'before-string)
+                  (overlay-put overlay 'before-string
+                               (propertize " " 'display '(space :width (2))
+                                           'face 'cursor)))
+                overlay)))
 #+END_SRC
 
 ** Iedit

@@ -2648,26 +2648,63 @@ Taken from [[https://github.com/magnars/.emacs.d/blob/master/defuns/buffer-defun
 
 ** Calculate Expression and Insert It
 Useful for quick calculations, based on this reddit [[https://www.reddit.com/r/emacs/comments/445w6s/whats_some_small_thing_in_your_dotemacs_that_you/cznxx9f][post]].
+=12*4= becomes =12*4 = 48=; editing the expression and calling it again updates the result.
+Results on adjacent lines are aligned to the longest expression.
 
 #+BEGIN_SRC emacs-lisp
 (defun my/calc-insert (arg)
-  "Look for two numbers with a symbol between them and calculate their expression and replace them with the result"
+  "Evaluate the expression before point (or the region) with calc and
+append \"= RESULT\" to it, updating the result if it is already there.
+Results ending adjacent lines are aligned to the longest expression.
+The result is also added to the kill ring.
+With \\[universal-argument] only show the result, with \\[universal-argument] \\[universal-argument] replace the expression with it."
   (interactive "p")
-  (let (start end)
-    (if (use-region-p)
-        (setq start (region-beginning)
-              end (region-end))
-      (save-excursion
-        (setq end (point))
-        (setq start (search-backward-regexp "[0-9]+ ?[-+*/^] ?[0-9]+"
-                                            (line-beginning-position) 1))))
-    (let ((value (calc-eval (buffer-substring-no-properties start end))))
-      (if (= arg 4)
-          (message value)
-        (delete-region start end)
-        (insert value)))))
+  (let ((result "= *-?[0-9.]+\\(e[-+]?[0-9]+\\)?")
+        (end (if (use-region-p) (region-end) (point)))
+        start expr-end)
+    (save-excursion
+      (if (use-region-p)
+          (setq start (region-beginning)
+                expr-end end)
+        (when (looking-back result (line-beginning-position))
+          (goto-char (match-beginning 0)))
+        (skip-chars-backward " \t")
+        (setq expr-end (point))
+        (skip-chars-backward "-0-9.+*/^%() \t" (line-beginning-position))
+        (skip-chars-forward "+*/^%) \t")
+        (setq start (point))))
+    (let ((value (calc-eval (buffer-substring-no-properties start expr-end))))
+      (when (listp value)
+        (user-error "calc: %s" (cadr value)))
+      (pcase arg
+        (4 (message value))
+        (16 (delete-region start end)
+            (insert value))
+        (_ (delete-region expr-end end)
+           (goto-char expr-end)
+           (insert " = " value)
+           (kill-new value)
+           (let ((re (concat ".*[0-9)]\\(\\s-*\\)" result "$"))
+                 top bottom)
+             (save-excursion
+               (beginning-of-line)
+               (while (and (looking-at-p re) (setq top (point)) (zerop (forward-line -1)))))
+             (save-excursion
+               (beginning-of-line)
+               (while (and (looking-at-p re) (setq bottom (line-end-position)) (zerop (forward-line 1)))))
+             (when top
+               (align-regexp top bottom re 1 1))))))))
 
 (bind-key "C-=" 'my/calc-insert)
+#+END_SRC
+
+** Literate Calc Mode
+[[https://github.com/sulami/literate-calc-mode.el][Literate Calc Mode]] shows live results for lines like =price = 12.5 * 3=, with
+variables usable in later lines. I turn on =literate-calc-minor-mode= when I need it.
+
+#+BEGIN_SRC emacs-lisp
+(use-package literate-calc-mode
+  :commands literate-calc-minor-mode)
 #+END_SRC
 
 ** Open Line and Indent

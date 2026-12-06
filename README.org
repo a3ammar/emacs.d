@@ -1740,6 +1740,28 @@ Using [[https://github.com/xuchunyang/gitignore-templates.el/tree/2b729c6b76ec94
 * Invokable Modes
 Configuration to modes that are run by a keybinding or from =M-x=.
 
+** Multiple Cursors
+[[https://github.com/magnars/multiple-cursors.el][Multiple Cursors]], as the name suggest, allows editing over multiple lines
+
+#+BEGIN_SRC emacs-lisp
+(use-package multiple-cursors
+  :bind (("C-c SPC" . mc/edit-lines)
+         ("M-]" . mc/mark-next-like-this)
+         ("M-[" . mc/mark-previous-like-this)
+         ("M-}" . mc/unmark-next-like-this)
+         ("M-{" . mc/unmark-previous-like-this))
+  :config
+  (unbind-key "<return>" mc/keymap)
+
+  (setq mc/list-file (concat my/history-dir "mc-lists.el"))
+
+  (set-face-attribute 'mc/cursor-bar-face nil
+                      :foreground nil
+                      :background "#022B35"
+                      :inverse-video nil
+                      :extend 't))
+#+END_SRC
+
 ** Iedit
 [[https://github.com/victorhge/iedit][Iedit]] lets you mark all occurrences of a word to edit them at the same time.
 

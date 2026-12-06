@@ -2242,6 +2242,8 @@ Set the built-in js-mode's indentation
   :config
   (setq markdown-fontify-code-blocks-natively t
         markdown-list-indent-width 2
+        markdown-xhtml-body-preamble "<article>"
+        markdown-xhtml-body-epilogue "</article>"
         )
 
   (unbind-key "C-c C-p" markdown-mode-map)
